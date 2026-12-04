@@ -8,9 +8,13 @@ import {
   renderError,
   createSpinner,
   getPrompt,
+  createMarkdownStream,
+  renderUsage,
+  renderSessionUsage,
 } from "../ui/terminalUI.js";
 import chalk from "chalk";
 async function main() {
+  console.clear();
   const terminal = readline.createInterface({
     input: stdin,
     output: stdout,
@@ -50,6 +54,10 @@ async function main() {
 
         continue;
       }
+      if (prompt.trim() === "/usage") {
+        renderSessionUsage(session.getUsage());
+        continue;
+      }
       const spinner = createSpinner();
       const startTime = Date.now();
       try {
@@ -60,22 +68,30 @@ async function main() {
         ];
         let response = "";
         let firstChunk = true;
+        let usage = null;
+        const markdownStream = createMarkdownStream();
 
         for await (const chunk of llm.streamResponse(messages)) {
-
+          if (chunk.usage) {
+            usage = chunk.usage;
+          }
+          if (chunk.text) {
             if (firstChunk) {
-                spinner.stop();
-                process.stdout.write("\n");
-                firstChunk = false;
+              spinner.stop();
+              process.stdout.write("\n");
+              firstChunk = false;
             }
-
-            process.stdout.write(chunk);
-            response += chunk;
+            markdownStream.write(chunk.text);
+            response += chunk.text;
+          }
         }
+        markdownStream.flush();
         spinner.stop();
         process.stdout.write("\n");
         const elapsed = ((Date.now() - startTime) / 1000).toFixed(1);
         spinner.succeed(`Completed in ${elapsed}s`);
+        session.addUsage(usage);
+        renderUsage(usage);
         session.addMessage("user", prompt);
         session.addMessage("assistant", response);
       } catch (error) {
