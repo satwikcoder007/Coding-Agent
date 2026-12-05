@@ -2,6 +2,7 @@ import readline from "node:readline/promises";
 import { stdin, stdout } from "node:process";
 import { Session } from "../session/session.js";
 import { GeminiAIProvider } from "../llm/geminiProvider.js";
+import { Workspace } from "../workspace/workspace.js";
 import {
   showBanner,
   renderResponse,
@@ -11,6 +12,7 @@ import {
   createMarkdownStream,
   renderUsage,
   renderSessionUsage,
+  renderWorkspaceInfo,
 } from "../ui/terminalUI.js";
 import chalk from "chalk";
 async function main() {
@@ -19,7 +21,8 @@ async function main() {
     input: stdin,
     output: stdout,
   });
-  const session = new Session(process.cwd());
+  const workspace = new Workspace(process.cwd());
+  const session = new Session(workspace.getRootPath());
   const llm = new GeminiAIProvider();
   try {
     showBanner();
@@ -49,13 +52,19 @@ async function main() {
 
       if (prompt.trim() === "/clear") {
         session.clear();
-
         console.log(chalk.green("\n✓ Conversation history cleared."));
-
         continue;
       }
       if (prompt.trim() === "/usage") {
         renderSessionUsage(session.getUsage());
+        continue;
+      }
+      if (prompt.trim() === "/workspace") {
+        renderWorkspaceInfo(workspace.getInfo());
+        continue;
+      }
+      if(prompt.trim().startsWith("/")) {
+        renderError(`Unknown command: ${prompt.trim()}`);
         continue;
       }
       const spinner = createSpinner();

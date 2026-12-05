@@ -69,7 +69,7 @@ export function showBanner() {
 
   console.log(chalk.gray("─".repeat(60)));
 
-  console.log(chalk.gray("\n/history · /clear · /exit\n"));
+  console.log(chalk.gray("\n/history · /clear · /exit · /workspace · /usage\n"));
 }
 
 export function renderResponse(response) {
@@ -157,4 +157,15 @@ export function renderSessionUsage(usage) {
     console.log(chalk.gray("Thinking Tokens: ") + usage.thinkingTokens);
     console.log(chalk.gray("─".repeat(35)));
     console.log(chalk.cyan("Total Tokens:    ") + usage.totalTokens);
+}
+
+export function renderWorkspaceInfo(info) {
+    console.log(chalk.magenta.bold("\nWorkspace Information\n"));
+
+    console.log(chalk.gray("Project:     ") + info.name);
+    console.log(chalk.gray("Root Path:   ") + info.rootPath);
+    console.log(
+        chalk.gray("Initialized: ") +
+        info.createdAt.toLocaleString()
+    );
 }
