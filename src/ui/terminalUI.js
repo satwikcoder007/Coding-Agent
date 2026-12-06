@@ -4,6 +4,7 @@ import ora from "ora";
 import { marked, Marked } from "marked";
 import { markedTerminal } from "marked-terminal";
 import { config } from "../config/config.js";
+import { COMMANDS } from "../cli/commands.js";
 import figlet from "figlet";
 
 marked.use(
@@ -53,7 +54,7 @@ export function showBanner() {
 
   console.log(
     chalk.magenta(
-      figlet.textSync("Coding Agent", {
+      figlet.textSync("YUKTI", {
         font: "Small",
       }),
     ),
@@ -69,7 +70,7 @@ export function showBanner() {
 
   console.log(chalk.gray("─".repeat(60)));
 
-  console.log(chalk.gray("\n/history · /clear · /exit · /workspace · /usage · /scan\n"));
+  //console.log(chalk.gray("\n/history · /clear · /exit · /workspace · /usage · /scan · /analyze · /help\n"));
 } 
 
 export function renderResponse(response) {
@@ -254,5 +255,23 @@ export function renderWorkspaceAnalysis(analysis) {
 
     console.log(
         chalk.gray("─".repeat(60))
+    );
+}
+export function renderHelp() {
+    console.log(chalk.magenta.bold("\nAvailable Commands\n"));
+
+    console.log(chalk.gray("─".repeat(65)));
+
+    for (const [command, description] of Object.entries(COMMANDS)) {
+        console.log(
+            chalk.cyan(command.padEnd(16)) +
+            chalk.white(description)
+        );
+    }
+
+    console.log(chalk.gray("─".repeat(65)));
+
+    console.log(
+        chalk.gray("\nTip: Press Tab to autocomplete commands.\n")
     );
 }

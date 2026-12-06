@@ -4,6 +4,7 @@ import { Session } from "../session/session.js";
 import { GeminiAIProvider } from "../llm/geminiProvider.js";
 import { Workspace } from "../workspace/workspace.js";
 import { WorkspaceAnalyzer } from "../workspace/workspaceAnalyzer.js";
+import { completer } from "./commands.js";
 import {
   showBanner,
   renderResponse,
@@ -16,6 +17,7 @@ import {
   renderWorkspaceInfo,
   renderWorkspaceTree,
   renderWorkspaceAnalysis,
+  renderHelp,
 } from "../ui/terminalUI.js";
 import chalk from "chalk";
 async function main() {
@@ -23,6 +25,7 @@ async function main() {
   const terminal = readline.createInterface({
     input: stdin,
     output: stdout,
+    completer: completer,
   });
   const workspace = new Workspace(process.cwd());
   const session = new Session(workspace.getRootPath());
@@ -106,6 +109,10 @@ async function main() {
           renderError(error.message);
         }
 
+        continue;
+      }
+      if(prompt.trim() === "/help"){
+        renderHelp();
         continue;
       }
       if (prompt.trim().startsWith("/")) {
