@@ -3,6 +3,7 @@ import { stdin, stdout } from "node:process";
 import { Session } from "../session/session.js";
 import { GeminiAIProvider } from "../llm/geminiProvider.js";
 import { Workspace } from "../workspace/workspace.js";
+import { WorkspaceAnalyzer } from "../workspace/workspaceAnalyzer.js";
 import {
   showBanner,
   renderResponse,
@@ -13,6 +14,8 @@ import {
   renderUsage,
   renderSessionUsage,
   renderWorkspaceInfo,
+  renderWorkspaceTree,
+  renderWorkspaceAnalysis,
 } from "../ui/terminalUI.js";
 import chalk from "chalk";
 async function main() {
@@ -24,6 +27,7 @@ async function main() {
   const workspace = new Workspace(process.cwd());
   const session = new Session(workspace.getRootPath());
   const llm = new GeminiAIProvider();
+  const workspaceAnalyzer = new WorkspaceAnalyzer(llm);
   try {
     showBanner();
     while (true) {
@@ -63,7 +67,48 @@ async function main() {
         renderWorkspaceInfo(workspace.getInfo());
         continue;
       }
-      if(prompt.trim().startsWith("/")) {
+      if (prompt.trim() === "/scan") {
+        const spinner = createSpinner();
+        spinner.start("Scanning workspace...");
+
+        try {
+          const structure = await workspace.scan();
+
+          spinner.succeed("Workspace scanned");
+          renderWorkspaceTree(structure, workspace.name);
+        } catch (error) {
+          spinner.stop();
+          renderError(error.message);
+        }
+
+        continue;
+      }
+      if (prompt.trim() === "/analyze") {
+        const spinner = createSpinner();
+        try {
+          
+          spinner.start("Scanning workspace...");
+          await workspace.scan();
+          
+          if(!workspace.analysis){
+              spinner.text = "Analyzing workspace...";
+              const analysis = await workspaceAnalyzer.analyze(workspace);
+              workspace.setAnalysis(analysis);
+              spinner.succeed("Workspace analysis completed");
+          } 
+          else{
+              spinner.succeed("Using cached workspace analysis");
+          }
+          renderWorkspaceAnalysis(workspace.analysis);
+
+        } catch (error) {
+          spinner.stop();
+          renderError(error.message);
+        }
+
+        continue;
+      }
+      if (prompt.trim().startsWith("/")) {
         renderError(`Unknown command: ${prompt.trim()}`);
         continue;
       }

@@ -69,8 +69,8 @@ export function showBanner() {
 
   console.log(chalk.gray("─".repeat(60)));
 
-  console.log(chalk.gray("\n/history · /clear · /exit · /workspace · /usage\n"));
-}
+  console.log(chalk.gray("\n/history · /clear · /exit · /workspace · /usage · /scan\n"));
+} 
 
 export function renderResponse(response) {
   console.log("\n" + marked.parse(response));
@@ -167,5 +167,92 @@ export function renderWorkspaceInfo(info) {
     console.log(
         chalk.gray("Initialized: ") +
         info.createdAt.toLocaleString()
+    );
+}
+
+export function renderWorkspaceTree(structure, projectName) {
+    //in this function we create a the hiereachical tree structure of the workspace 
+    // we use the relative path of each file and directory
+    // now for each path we first split it intro parts then begin traversing from root if that part 
+    // already exists in the children of the current node we move to that node else we create a new node and move to that node 
+    const root = { children: new Map() };
+
+    function insert(relativePath, isDirectory) {
+        const parts = relativePath.split("/");
+        let current = root;
+
+        parts.forEach((part, index) => {
+            if (!current.children.has(part)) {
+                current.children.set(part, {
+                    name: part,
+                    isDirectory: isDirectory || index < parts.length - 1,
+                    children: new Map()
+                });
+            }
+
+            current = current.children.get(part);
+        });
+    }
+
+    structure.directories.forEach(dir => insert(dir, true));
+    structure.files.forEach(file => insert(file, false));
+
+    function render(node, prefix = "") {
+        const children = [...node.children.values()].sort((a, b) => {
+            if (a.isDirectory !== b.isDirectory) {
+                return a.isDirectory ? -1 : 1;
+            }
+
+            return a.name.localeCompare(b.name);
+        });
+
+        children.forEach((child, index) => {
+            const isLast = index === children.length - 1;
+
+            const connector = isLast ? "└── " : "├── ";
+
+            const name = child.isDirectory
+                ? chalk.cyan.bold(child.name + "/")
+                : chalk.white(child.name);
+
+            console.log(chalk.gray(prefix + connector) + name);
+
+            if (child.isDirectory) {
+                render(child, prefix + (isLast ? "    " : "│   "));
+            }
+        });
+    }
+
+    console.log(chalk.cyan.bold(`\n${projectName}/`));
+
+    render(root);
+
+    console.log(chalk.gray(
+        `\n${structure.totalDirectories} directories · ${structure.totalFiles} files`
+    ));
+
+    if (structure.truncated) {
+        console.log(chalk.yellow("Warning: Scan was truncated."));
+    }
+
+    if (structure.skipped.length > 0) {
+        console.log(chalk.yellow(
+            `Warning: ${structure.skipped.length} paths could not be scanned.`
+        ));
+    }
+}
+export function renderWorkspaceAnalysis(analysis) {
+    console.log(
+        chalk.magenta.bold("\nWorkspace Analysis")
+    );
+
+    console.log(
+        chalk.gray("─".repeat(60))
+    );
+
+    console.log(marked.parse(analysis));
+
+    console.log(
+        chalk.gray("─".repeat(60))
     );
 }

@@ -8,7 +8,7 @@ export class GeminiAIProvider {
     });
   }
 
-  async generateResponse(messages) {
+  async generateResponse(messages,systemPrompt = SYSTEM_PROMPT) {
     const contents = messages.map((message) => ({
       role: message.role === "assistant" ? "model" : "user",
 
@@ -19,7 +19,7 @@ export class GeminiAIProvider {
       model: config.model,
       contents: contents,
       config: {
-        systemInstruction: SYSTEM_PROMPT,
+        systemInstruction: systemPrompt,
         ...config.generationConfig,
       },
     });
