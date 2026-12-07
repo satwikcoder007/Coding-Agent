@@ -24,7 +24,10 @@ export class GeminiAIProvider {
       },
     });
 
-    return response.text;
+    return {
+      text:response.text || "",
+      usage: response.usageMetadata || null,
+    }
   }
   async *streamResponse(messages) {
     const contents = messages.map((message) => ({

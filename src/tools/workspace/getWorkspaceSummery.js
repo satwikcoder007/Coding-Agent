@@ -24,13 +24,13 @@ that do not depend on the current workspace.
       await workspace.scan();
 
       let fromCache = true;
-
+      let usage = null;
       if (!workspace.getAnalysis()) {
         onProgress("Analyzing workspace...");
-        const analysis = await workspaceAnalyzer.analyze(workspace);
+        const result = await workspaceAnalyzer.analyze(workspace);
 
-        workspace.setAnalysis(analysis);
-
+        workspace.setAnalysis(result.analysis);
+        usage = result.usage;
         fromCache = false;
         onProgress("Workspace analysis completed.");
       } else {
@@ -43,6 +43,7 @@ that do not depend on the current workspace.
         analyzedAt: workspace.lastAnalysisAt,
         fromCache,
         summary: workspace.getAnalysis(),
+        usage,
       };
     },
   };

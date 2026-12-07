@@ -31,7 +31,7 @@ async function main() {
   const workspace = new Workspace(process.cwd());
   const session = new Session(workspace.getRootPath());
   const llm = new GeminiAIProvider();
-  const workspaceAnalyzer = new WorkspaceAnalyzer(llm);
+  const workspaceAnalyzer = new WorkspaceAnalyzer(llm,session);
   const toolRegistry = registerTools(workspace, workspaceAnalyzer);
   try {
     showBanner();
@@ -97,7 +97,12 @@ async function main() {
           });
           spinner.succeed(result.fromCache ? "Using cached workspace analysis." : "Workspace analysis completed.");
           renderWorkspaceAnalysis(result.summary);
-          console.log(chalk.gray("last analyzed at: " + result.analyzedAt));
+          if (result.fromCache) {
+            console.log(chalk.gray("last analyzed at: " + result.analyzedAt));
+          }
+          else{
+            renderUsage(result.usage);
+          }
         }
         catch (error) {
           spinner.stop();

@@ -1,8 +1,9 @@
 import { WORKSPACE_PROMPT } from "../prompts/workspacePrompt.js";
 
 export class WorkspaceAnalyzer {
-    constructor(llm) {
+    constructor(llm,session) {
         this.llm = llm;
+        this.session = session;
     }
 
     async analyze(workspace) {
@@ -44,10 +45,10 @@ export class WorkspaceAnalyzer {
                 maxOutputTokens: 5000
             }
         );
-
-        if(!response?.trim()){
+        this.session.addUsage(response.usage);
+        if(!response.text?.trim()){
             throw new Error("Workspace analysis failed: Empty response from LLM.");
         }
-        return response.trim();
+        return { analysis: response.text.trim(), usage: response.usage };
     }
 }
