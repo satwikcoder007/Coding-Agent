@@ -5,6 +5,7 @@ import { GeminiAIProvider } from "../llm/geminiProvider.js";
 import { Workspace } from "../workspace/workspace.js";
 import { WorkspaceAnalyzer } from "../workspace/workspaceAnalyzer.js";
 import { completer } from "./commands.js";
+import { registerTools } from "../tools/registerTools.js";
 import {
   showBanner,
   renderResponse,
@@ -31,6 +32,7 @@ async function main() {
   const session = new Session(workspace.getRootPath());
   const llm = new GeminiAIProvider();
   const workspaceAnalyzer = new WorkspaceAnalyzer(llm);
+  const toolRegistry = registerTools(workspace, workspaceAnalyzer);
   try {
     showBanner();
     while (true) {
@@ -89,27 +91,19 @@ async function main() {
       if (prompt.trim() === "/analyze") {
         const spinner = createSpinner();
         try {
-          
-          spinner.start("Scanning workspace...");
-          await workspace.scan();
-          
-          if(!workspace.analysis){
-              spinner.text = "Analyzing workspace...";
-              const analysis = await workspaceAnalyzer.analyze(workspace);
-              workspace.setAnalysis(analysis);
-              spinner.succeed("Workspace analysis completed");
-          } 
-          else{
-              spinner.succeed("Using cached workspace analysis");
-          }
-          renderWorkspaceAnalysis(workspace.analysis);
-
-        } catch (error) {
+          spinner.start();
+          const result = await toolRegistry.execute("get_workspace_summary", {}, (message) => {
+            spinner.text = message;
+          });
+          spinner.succeed(result.fromCache ? "Using cached workspace analysis." : "Workspace analysis completed.");
+          renderWorkspaceAnalysis(result.summary);
+          console.log(chalk.gray("last analyzed at: " + result.analyzedAt));
+        }
+        catch (error) {
           spinner.stop();
           renderError(error.message);
         }
-
-        continue;
+        continue;  
       }
       if(prompt.trim() === "/help"){
         renderHelp();
