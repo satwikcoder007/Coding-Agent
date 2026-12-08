@@ -6,6 +6,6 @@ export const config = {
     contextWindowSize: parseInt(process.env.CONTEXT_WINDOW_SIZE) || 5,
     generationConfig: {
         temperature: 0.2,
-        maxOutputTokens: 2048
+        maxOutputTokens: 4000
     }
 };

@@ -8,7 +8,7 @@ export class GeminiAIProvider {
     });
   }
 
-  async generateResponse(messages,systemPrompt = SYSTEM_PROMPT) {
+  async generateResponse(messages, systemPrompt = SYSTEM_PROMPT) {
     const contents = messages.map((message) => ({
       role: message.role === "assistant" ? "model" : "user",
 
@@ -25,9 +25,9 @@ export class GeminiAIProvider {
     });
 
     return {
-      text:response.text || "",
+      text: response.text || "",
       usage: response.usageMetadata || null,
-    }
+    };
   }
   async *streamResponse(messages) {
     const contents = messages.map((message) => ({
@@ -45,10 +45,53 @@ export class GeminiAIProvider {
     });
 
     for await (const chunk of stream) {
-      yield{
-        text: chunk.text||"",
+      yield {
+        text: chunk.text || "",
         usage: chunk.usageMetadata || null,
-      }
+      };
+    }
+  }
+  async *streamWithTools(contents, toolDefinitions) {
+    const stream = await this.client.models.generateContentStream({
+      model: config.model,
+
+      contents,
+
+      config: {
+        ...config.generationConfig,
+
+        systemInstruction: SYSTEM_PROMPT,
+
+        tools: [
+          {
+            functionDeclarations: toolDefinitions,
+          },
+        ],
+
+        toolConfig: {
+          functionCallingConfig: {
+            mode: "AUTO",
+          },
+        },
+      },
+    });
+
+    for await (const chunk of stream) {
+      const candidate = chunk.candidates?.[0];
+      const parts = candidate?.content?.parts || [];
+
+      const text = parts
+        .filter((part) => !part.thought && typeof part.text === "string")
+        .map((part) => part.text)
+        .join("");
+
+      yield {
+        text,
+        functionCalls: chunk.functionCalls || [],
+        content: candidate?.content,
+        usage: chunk.usageMetadata || null,
+        finishReason: candidate?.finishReason,
+      };
     }
   }
 }

@@ -69,7 +69,7 @@ export async function scanDirectory(rootPath, maxDepth = 6) {
   }
 
   await traverse(rootPath, 0);
-
+  await new Promise(resolve => setTimeout(resolve, 2000));
   return {
     files: files.sort(),
     directories: directories.sort(),

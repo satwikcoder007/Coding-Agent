@@ -21,12 +21,14 @@ that do not depend on the current workspace.
 
     execute: async (args, onProgress) => {
       onProgress("Scanning workspace...");
+      
       await workspace.scan();
 
       let fromCache = true;
       let usage = null;
+      onProgress("Analyzing workspace...");
+      await new Promise(resolve => setTimeout(resolve, 1000));
       if (!workspace.getAnalysis()) {
-        onProgress("Analyzing workspace...");
         const result = await workspaceAnalyzer.analyze(workspace);
 
         workspace.setAnalysis(result.analysis);

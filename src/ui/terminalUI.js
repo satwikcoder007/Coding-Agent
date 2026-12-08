@@ -74,7 +74,7 @@ export function showBanner() {
 } 
 
 export function renderResponse(response) {
-  console.log("\n" + marked.parse(response));
+  console.log(marked.parse(response));
 }
 
 export function renderError(message) {

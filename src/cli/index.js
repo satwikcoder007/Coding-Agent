@@ -6,6 +6,7 @@ import { Workspace } from "../workspace/workspace.js";
 import { WorkspaceAnalyzer } from "../workspace/workspaceAnalyzer.js";
 import { completer } from "./commands.js";
 import { registerTools } from "../tools/registerTools.js";
+import { Agent } from "../agent/agent.js";
 import {
   showBanner,
   renderResponse,
@@ -31,8 +32,9 @@ async function main() {
   const workspace = new Workspace(process.cwd());
   const session = new Session(workspace.getRootPath());
   const llm = new GeminiAIProvider();
-  const workspaceAnalyzer = new WorkspaceAnalyzer(llm,session);
+  const workspaceAnalyzer = new WorkspaceAnalyzer(llm, session);
   const toolRegistry = registerTools(workspace, workspaceAnalyzer);
+  const agent = new Agent(llm, toolRegistry, session);
   try {
     showBanner();
     while (true) {
@@ -92,25 +94,31 @@ async function main() {
         const spinner = createSpinner();
         try {
           spinner.start();
-          const result = await toolRegistry.execute("get_workspace_summary", {}, (message) => {
-            spinner.text = message;
-          });
-          spinner.succeed(result.fromCache ? "Using cached workspace analysis." : "Workspace analysis completed.");
+          const result = await toolRegistry.execute(
+            "get_workspace_summary",
+            {},
+            (message) => {
+              spinner.text = message;
+            },
+          );
+          spinner.succeed(
+            result.fromCache
+              ? "Using cached workspace analysis."
+              : "Workspace analysis completed.",
+          );
           renderWorkspaceAnalysis(result.summary);
           if (result.fromCache) {
             console.log(chalk.gray("last analyzed at: " + result.analyzedAt));
-          }
-          else{
+          } else {
             renderUsage(result.usage);
           }
-        }
-        catch (error) {
+        } catch (error) {
           spinner.stop();
           renderError(error.message);
         }
-        continue;  
+        continue;
       }
-      if(prompt.trim() === "/help"){
+      if (prompt.trim() === "/help") {
         renderHelp();
         continue;
       }
@@ -120,40 +128,44 @@ async function main() {
       }
       const spinner = createSpinner();
       const startTime = Date.now();
+      const markdownStream = createMarkdownStream();
       try {
-        spinner.start();
+        spinner.start("Thinking...");
         const messages = [
           ...session.getMessages(),
           { role: "user", content: prompt },
         ];
-        let response = "";
-        let firstChunk = true;
-        let usage = null;
-        const markdownStream = createMarkdownStream();
 
-        for await (const chunk of llm.streamResponse(messages)) {
-          if (chunk.usage) {
-            usage = chunk.usage;
-          }
-          if (chunk.text) {
-            if (firstChunk) {
+        const response = await agent.run(
+          messages,
+
+          // Progress callback
+          (message) => {
+            markdownStream.flush();
+
+            if (!spinner.isSpinning) {
+              spinner.start(message);
+            } else {
+              spinner.text = message;
+            }
+          },
+
+          // Streaming text callback
+          (text) => {
+            if (spinner.isSpinning) {
               spinner.stop();
               process.stdout.write("\n");
-              firstChunk = false;
             }
-            markdownStream.write(chunk.text);
-            response += chunk.text;
-          }
-        }
+
+            markdownStream.write(text);
+          },
+        );
         markdownStream.flush();
-        spinner.stop();
-        process.stdout.write("\n");
         const elapsed = ((Date.now() - startTime) / 1000).toFixed(1);
         spinner.succeed(`Completed in ${elapsed}s`);
-        session.addUsage(usage);
-        renderUsage(usage);
+        renderUsage(response.usage);
         session.addMessage("user", prompt);
-        session.addMessage("assistant", response);
+        session.addMessage("assistant", response.text);
       } catch (error) {
         spinner.stop();
         console.error("API Error:", error.message);
