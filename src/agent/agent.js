@@ -1,3 +1,5 @@
+import {logger} from "../utils/logger.js";  
+import {randomUUID} from "node:crypto";
 export class Agent {
     constructor(llm, toolRegistry, session) {
         this.llm = llm;
@@ -10,6 +12,13 @@ export class Agent {
         onProgress = () => {},
         onText = () => {}
     ) {
+
+        const requestId = randomUUID();
+        logger.info("Agent run started", {
+            requestId,
+            sessionId: this.session.id,
+            messageCount: messages.length
+        });
         const contents = messages.map(message => ({
             role: message.role === "assistant"
                 ? "model"
@@ -32,6 +41,10 @@ export class Agent {
         };
 
         for (let i = 0; i < MAX_ITERATIONS; i++) {
+            logger.info("LLM_REQUEST", {
+                requestId,
+                iteration: i + 1
+            });
 
             onProgress("Thinking...");
             let usage = null;
@@ -66,7 +79,13 @@ export class Agent {
                     onText(chunk.text);
                 }
             }
-
+            logger.debug("LLM_RESPONSE", {
+                requestId,
+                iteration: i + 1,
+                finishReason,
+                functionCallCount: functionCalls.length,
+                usage
+            });
             // Track usage once per completed LLM request
             this.session.addUsage(usage);
             if (usage) {
@@ -103,6 +122,12 @@ export class Agent {
             for (const functionCall of functionCalls) {
                 onProgress(`Executing function: ${functionCall.name}`);
                 await new Promise(resolve => setTimeout(resolve, 1000));
+                logger.info("FUNCTION_CALL", {
+                    requestId,
+                    iteration: i + 1,
+                    toolName: functionCall.name,
+                    args: functionCall.args || {}
+                });
                 let result;
 
                 try {

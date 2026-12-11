@@ -7,6 +7,7 @@ import { WorkspaceAnalyzer } from "../workspace/workspaceAnalyzer.js";
 import { completer } from "./commands.js";
 import { registerTools } from "../tools/registerTools.js";
 import { Agent } from "../agent/agent.js";
+import { validatePath } from "../workspace/pathValidator.js";
 import {
   showBanner,
   renderResponse,
@@ -82,7 +83,7 @@ async function main() {
           const structure = await workspace.scan();
 
           spinner.succeed("Workspace scanned");
-          renderWorkspaceTree(structure, workspace.name);
+          renderWorkspaceTree(workspace.getTree(), structure, workspace.name);
         } catch (error) {
           spinner.stop();
           renderError(error.message);

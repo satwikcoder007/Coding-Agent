@@ -2,6 +2,7 @@ import path from "node:path";
 import fs from "node:fs";
 import { scanDirectory } from "./scanner.js";
 import { createHash } from "node:crypto";
+import { buildWorkspaceTree } from "./workspaceTree.js";
 export class Workspace {
     constructor(rootPath = process.cwd()) {
         this.rootPath = fs.realpathSync(path.resolve(rootPath));
@@ -20,6 +21,7 @@ export class Workspace {
         this.fingerprint = null;
         this.analysis = null;
         this.lastAnalysisAt = null;
+        this.tree = null;
     }
 
     getRootPath() {
@@ -39,6 +41,7 @@ export class Workspace {
         if(this.fingerprint !== newFingerprint){
             this.analysis = null;
             this.lastAnalysisAt = null;
+            this.tree = buildWorkspaceTree(findings);
         }
         this.files = findings.files;
         this.directories = findings.directories;
@@ -75,5 +78,7 @@ export class Workspace {
     getAnalysis() {
         return this.analysis;
     }
-
+    getTree() {
+        return this.tree;
+    }
 }

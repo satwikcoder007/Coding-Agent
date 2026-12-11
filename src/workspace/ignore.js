@@ -12,7 +12,20 @@ const IGNORED_DIRECTORIES = new Set([
     ".venv",
     "venv",
     ".next",
-    "target"
+    "target",
+    "logs",
+    ".gradle",
+    ".mvn",
+    ".cache",
+    ".parcel-cache",
+    ".turbo",
+    ".yarn",
+    ".pnp",
+    ".pnp.cjs",
+    ".pnp.js",
+    ".pnp.loader.mjs",
+    ".pnp.loader.cjs",
+    ".pnp.loader.js"
 ]);
 
 const IGNORED_FILES = new Set([
