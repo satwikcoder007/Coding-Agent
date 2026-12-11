@@ -5,30 +5,87 @@ import { fileURLToPath } from "node:url";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const LOG_DIR = path.resolve(__dirname, "../../logs");
-const LOG_FILE = path.join(LOG_DIR, "agent.log");
 
-function writeLog(level, event, data = {}) {
+let logFile = null;
+
+function initialize(sessionId) {
     try {
         fs.mkdirSync(LOG_DIR, { recursive: true });
 
-        const entry = {
-            timestamp: new Date().toISOString(),
-            level,
-            event,
-            ...data
-        };
+        const timestamp = new Date()
+            .toISOString()
+            .replace(/[:.]/g, "-");
+
+        logFile = path.join(
+            LOG_DIR,
+            `session_${timestamp}_${sessionId}.log`
+        );
+
+        const header = [
+            "=".repeat(80),
+            "                         YUTI AGENT SESSION LOG",
+            "=".repeat(80),
+            `Session ID : ${sessionId}`,
+            `Started At : ${new Date().toISOString()}`,
+            `Workspace  : ${process.cwd()}`,
+            "=".repeat(80),
+            ""
+        ].join("\n");
+
+        fs.writeFileSync(logFile, header + "\n", "utf-8");
+
+    } catch {
+        logFile = null;
+    }
+}
+
+function formatLog(level, event, data) {
+    const timestamp = new Date().toISOString();
+
+    const header = `[${timestamp}] [${level.padEnd(5)}] ${event}`;
+
+    const details = Object.entries(data)
+        .map(([key, value]) => {
+            const formattedValue =
+                typeof value === "object" && value !== null
+                    ? JSON.stringify(value, null, 2)
+                        .replace(/\n/g, "\n    ")
+                    : String(value);
+
+            return `    ${key.padEnd(20)} : ${formattedValue}`;
+        })
+        .join("\n");
+
+    return [
+        header,
+        details,
+        "-".repeat(80),
+        ""
+    ].filter(Boolean).join("\n") + "\n\n";
+}
+
+function writeLog(level, event, data = {}) {
+    try {
+        if (!logFile) return;
 
         fs.appendFileSync(
-            LOG_FILE,
-            JSON.stringify(entry) + "\n",
+            logFile,
+            formatLog(level, event, data),
             "utf-8"
         );
+
     } catch {
         // Logging failures should not interrupt agent execution.
     }
 }
 
 export const logger = {
+    initialize,
+
+    getLogFile() {
+        return logFile;
+    },
+
     info(event, data) {
         writeLog("INFO", event, data);
     },

@@ -8,6 +8,7 @@ import { completer } from "./commands.js";
 import { registerTools } from "../tools/registerTools.js";
 import { Agent } from "../agent/agent.js";
 import { validatePath } from "../workspace/pathValidator.js";
+import { logger } from "../utils/logger.js";
 import {
   showBanner,
   renderResponse,
@@ -32,6 +33,11 @@ async function main() {
   });
   const workspace = new Workspace(process.cwd());
   const session = new Session(workspace.getRootPath());
+  logger.initialize(session.id);
+  logger.info("SESSION_STARTED", {
+    sessionId: session.id,
+    workspace: process.cwd(),
+  });
   const llm = new GeminiAIProvider();
   const workspaceAnalyzer = new WorkspaceAnalyzer(llm, session);
   const toolRegistry = registerTools(workspace, workspaceAnalyzer);

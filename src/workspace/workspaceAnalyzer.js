@@ -1,5 +1,6 @@
 import { WORKSPACE_PROMPT } from "../prompts/workspacePrompt.js";
-
+import {logger} from "../utils/logger.js";
+import {randomUUID} from "node:crypto";
 export class WorkspaceAnalyzer {
     constructor(llm,session) {
         this.llm = llm;
@@ -7,6 +8,12 @@ export class WorkspaceAnalyzer {
     }
 
     async analyze(workspace) {
+        const requestId = randomUUID();
+        logger.info("Workspace analysis started", {
+            requestId,
+            sessionId: this.session.id,
+            workspacePath: workspace.getRootPath()
+        });
         const structure = workspace.getStructure();
 
         const MAX_FILES = 500;
@@ -37,7 +44,6 @@ export class WorkspaceAnalyzer {
                 content: JSON.stringify(context)
             }
         ];
-
         const response = await this.llm.generateResponse(
             messages,
             WORKSPACE_PROMPT,
@@ -46,6 +52,12 @@ export class WorkspaceAnalyzer {
             }
         );
         this.session.addUsage(response.usage);
+        logger.info("Workspace analysis completed", {
+            requestId,
+            sessionId: this.session.id,
+            workspacePath: workspace.getRootPath(),
+            usage: response.usage
+        });
         if(!response.text?.trim()){
             throw new Error("Workspace analysis failed: Empty response from LLM.");
         }
