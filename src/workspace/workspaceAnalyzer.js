@@ -48,6 +48,7 @@ export class WorkspaceAnalyzer {
             messages,
             WORKSPACE_PROMPT,
             {
+                temperature: 0.3,
                 maxOutputTokens: 5000
             }
         );

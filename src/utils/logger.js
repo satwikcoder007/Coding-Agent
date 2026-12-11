@@ -23,7 +23,7 @@ function initialize(sessionId) {
 
         const header = [
             "=".repeat(80),
-            "                         YUTI AGENT SESSION LOG",
+            "                         YUKTI AGENT SESSION LOG",
             "=".repeat(80),
             `Session ID : ${sessionId}`,
             `Started At : ${new Date().toISOString()}`,

@@ -1,5 +1,6 @@
 import {logger} from "../utils/logger.js";  
 import {randomUUID} from "node:crypto";
+import { buildSystemPrompt } from "../prompts/promptBuilder.js";
 export class Agent {
     constructor(llm, toolRegistry, session) {
         this.llm = llm;
@@ -27,8 +28,10 @@ export class Agent {
             parts: [{ text: message.content }]
         }));
 
-        const toolDefinitions =
-            this.toolRegistry.getDefinitions();
+        const toolDefinitions = this.toolRegistry.getDefinitions();
+        const systemPrompt = buildSystemPrompt({
+            toolDefinitions
+        });
 
         const MAX_ITERATIONS = 5;
 
@@ -55,7 +58,8 @@ export class Agent {
             await new Promise(resolve => setTimeout(resolve, 2000));
             for await (const chunk of this.llm.streamWithTools(
                 contents,
-                toolDefinitions
+                toolDefinitions,
+                systemPrompt
             )) {
 
                 if (chunk.usage) {

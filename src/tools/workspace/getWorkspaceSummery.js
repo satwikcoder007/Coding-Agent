@@ -3,16 +3,20 @@ export function createWorkspaceSummaryTool(workspace, workspaceAnalyzer) {
     name: "get_workspace_summary",
 
     description: `
-Retrieve an up-to-date summary of the current software workspace.
+    Retrieve a high-level summary of the current workspace.
 
-Use this tool when the user asks about their project's
-purpose, technology stack, modules or overall structure.
+    Use for questions about the project's purpose,
+    technology stack, architecture, and major components.
 
-Automatically refreshes workspace analysis when necessary.
+    The summary is inferred from file and directory names,
+    not actual source code.
 
-Do not use this tool for general programming questions
-that do not depend on the current workspace.
-        `.trim(),
+    Automatically scans the workspace and refreshes
+    the cached analysis when necessary.
+
+    Do not use for simple directory listings or questions
+    requiring exact source code implementation.
+`.trim(),
 
     parameters: {
       type: "object",
@@ -21,13 +25,13 @@ that do not depend on the current workspace.
 
     execute: async (args, onProgress) => {
       onProgress("Scanning workspace...");
-      
+
       await workspace.scan();
 
       let fromCache = true;
       let usage = null;
       onProgress("Analyzing workspace...");
-      await new Promise(resolve => setTimeout(resolve, 1000));
+      await new Promise((resolve) => setTimeout(resolve, 1000));
       if (!workspace.getAnalysis()) {
         const result = await workspaceAnalyzer.analyze(workspace);
 
