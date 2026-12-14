@@ -129,6 +129,28 @@ async function main() {
         renderHelp();
         continue;
       }
+      if(prompt.trim() === "/test") {
+        const spinner = createSpinner();
+        try{
+          const result = await toolRegistry.execute(
+              "read_file",
+              {
+                  filePath: "src/session",
+                  startLine: 1,
+                  endLine: 20
+              }
+          );
+          console.dir(result, {
+              depth: null,
+              colors: true
+          });
+          continue;
+        }
+        catch(err){
+          renderError(err);
+          continue;
+        }
+      }
       if (prompt.trim().startsWith("/")) {
         renderError(`Unknown command: ${prompt.trim()}`);
         continue;

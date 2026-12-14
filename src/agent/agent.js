@@ -33,7 +33,7 @@ export class Agent {
             toolDefinitions
         });
 
-        const MAX_ITERATIONS = 5;
+        const MAX_ITERATIONS = 10;
 
         let fullResponse = "";
         const totalUsage = {

@@ -6,7 +6,8 @@ export const COMMANDS = {
     "/workspace": "Display workspace information",
     "/scan": "Scan and display workspace structure",
     "/analyze": "Analyze the workspace using AI",
-    "/exit": "Exit the coding agent"
+    "/exit": "Exit the coding agent",
+    "/test":"This is a temporary command for testing various functionality"
 };
 
 export function completer(line) {

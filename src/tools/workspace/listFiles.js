@@ -43,11 +43,11 @@ export function createListFilesTool(workspace) {
         throw new Error("The specified path is not a directory.");
       }
 
-      // 2. Scan if the workspace tree is unavailable
-      if (!workspace.getTree()) {
-        onProgress("Scanning workspace...");
-        await workspace.scan();
-      }
+      // 2. Scan the workspace 
+     
+      onProgress("Scanning workspace...");
+      await workspace.scan();
+    
 
       // 3. Find the requested directory node
       const node = findNode(workspace.getTree(), validated.relativePath);
